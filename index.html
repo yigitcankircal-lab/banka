@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Банка целей</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый и бережный, как подруга рядом, а не коуч с дедлайнами
+   IDEA: стеклянная банка, в которую по одной опускаешь записки с желаниями
+   PICTURE: банка в шапке наполняется цветными записками до сотни, главные светятся жёлтым
+   COLOUR and TYPE: персиковое поле, сливовый текст, жёлтая звезда; Nunito + рукописный Caveat на записках
+   LAYOUT: шапка с банкой и счётчиками, четыре вкладки-шага, спокойная рабочая колонка */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1b1418);--band:light-dark(#ffd3c2,#43262a);--ink:light-dark(#2d1f2b,#f7ece8);
+--soft:light-dark(#6d5a66,#c9b4b9);--card:light-dark(#fff5f0,#271d22);--line:light-dark(#f1dbd1,#3f2e34);
+--acc:#f2a900;--acc2:light-dark(#c2410c,#ffab85);--glass:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{background:var(--band);padding-bottom:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"t j" "s j";column-gap:32px;align-items:start}
+.txt{grid-area:t}.meta{grid-area:s}.jar{grid-area:j;color:var(--ink);width:100%;max-width:300px;justify-self:center;align-self:center}
+.jar svg{display:block;width:100%;height:auto}
+h1{font-size:clamp(34px,5.5vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 10px;font-weight:800}h3 span{color:var(--soft);font-weight:600}
+.lead{max-width:56ch;margin:0}.sub{color:var(--soft);max-width:66ch;margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.stats div{background:var(--glass);border-radius:14px;padding:10px 14px}
+.stats strong{font-size:28px;font-weight:800;line-height:1}.stats span{color:var(--soft);font-weight:600}.stats small{display:block;font-size:14px}
+.mile{font:700 24px/1.2 Caveat,cursive;margin:14px 0 0}
+nav{display:flex;gap:4px;margin-top:24px;overflow-x:auto}
+nav a{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:14px 14px 0 0;color:var(--ink);text-decoration:none;font-weight:800;min-height:48px}
+nav a b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--glass);font-size:13px}
+nav a[aria-current=page]{background:var(--bg)}nav a[aria-current=page] b{background:var(--acc);color:#2d1f2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:12px;border:0;font:800 16px Nunito,sans-serif;background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn.sm{min-height:40px;font-size:15px;padding:8px 14px}
+.next{margin-top:28px}
+input,textarea,select{font:16px Nunito,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.gform{display:flex;gap:8px;margin:0 0 12px}.gform input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid transparent;background:var(--card);font:600 14px Nunito,sans-serif;color:var(--ink);display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.chip i{width:12px;height:12px;border-radius:3px;background:var(--c)}.chip[aria-pressed=true]{border-color:var(--ink)}
+.ideabox{background:var(--card);border-radius:16px;padding:14px 18px;margin:16px 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.ideabox small{width:100%;color:var(--soft)}.ideabox p{flex:1 1 260px;margin:0;font:700 26px/1.15 Caveat,cursive}
+.slips{display:flex;flex-wrap:wrap;gap:10px}
+.slip{display:inline-flex;align-items:center;gap:2px;font:700 22px/1.1 Caveat,cursive;padding:6px 6px 6px 12px;background:var(--c);color:#2d1f2b;border-radius:3px;box-shadow:0 2px 0 rgba(45,31,43,.12);transform:rotate(var(--r,0deg));border:0;max-width:100%}
+.slip .st{all:unset;cursor:text;overflow-wrap:anywhere;padding:4px 0}
+.slip .x,.steps .x{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;font:600 20px Nunito,sans-serif;opacity:.55;border-radius:8px}
+.slip .x:hover,.steps .x:hover{opacity:1}.slip .x:focus-visible,.steps .x:focus-visible,.slip .st:focus-visible{outline:3px solid var(--acc2)}
+.slip input.ed{font:inherit;background:rgba(255,255,255,.7);color:#2d1f2b;border:0;min-width:220px;padding:4px 8px}
+.slip.big{font-size:26px;padding:8px 14px}
+.pk{cursor:pointer;padding:8px 14px;min-height:44px}.pk .sr{font:16px Nunito,sans-serif;margin-right:6px}
+.pk[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.empty{color:var(--soft);background:var(--card);border-radius:14px;padding:16px 18px;margin:8px 0}
+.g2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:start}
+.cnt{font-weight:800;margin:0 0 10px}
+.duelbox,.care{background:var(--card);border-radius:18px;padding:18px 20px}.duelbox h3,.care h3{margin-top:0}
+.q{margin:0 0 10px;font-weight:600}
+.vs{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}.vs span{color:var(--soft);padding-left:12px}
+.vs .slip{cursor:pointer;text-align:left;min-height:48px}
+.top ol{padding-left:22px;margin:0 0 12px}.top li span{color:var(--soft);font-size:14px}
+.cards{display:grid;gap:18px}
+.gcard{background:var(--card);border-radius:20px;padding:18px 20px}
+.gh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.pct{font-weight:800;font-size:22px;white-space:nowrap}
+.bar{height:10px;background:var(--line);border-radius:99px;margin:12px 0 14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px}
+label{display:grid;gap:4px;font-weight:700;font-size:15px}label small{color:var(--soft);font-weight:600}
+.steps{list-style:none;padding:0;margin:14px 0}
+.steps li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.steps li.hint{color:var(--soft);border:0}
+.ck{display:flex;flex:1;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.ck input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--acc2)}
+.done .ck span{text-decoration:line-through;color:var(--soft)}
+.sz{font-style:normal;font-size:13px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap;color:#2d1f2b}
+.s1{background:#c9f0dc}.s2{background:#ffe4a6}.s3{background:#ffc9b8}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px}
+.ens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.en{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:14px;text-align:left;cursor:pointer;font:16px Nunito,sans-serif;min-height:64px}
+.en strong{display:block;font-weight:800}.en small{color:var(--soft)}.en[aria-pressed=true]{border-color:var(--ink);background:var(--card)}
+.sugc{background:var(--band);border-radius:20px;padding:20px 22px;margin-bottom:8px}
+.sugc small{color:var(--ink);opacity:.75;font-weight:700}.sugc p{font:700 clamp(28px,4vw,36px)/1.1 Caveat,cursive;margin:6px 0 10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.wins ul{list-style:none;padding:0;margin:0}.wins li{padding:6px 0;border-bottom:1px dashed var(--line);font-weight:600}.wins li span{color:var(--soft);font-weight:400}
+.wins h3{font-size:15px;color:var(--soft);margin:16px 0 4px}
+.winsbox{max-width:720px}
+.foot{background:var(--card);margin-top:24px}.foot p{margin:0 0 12px;color:var(--soft)}
+.bk{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.bk details{flex:1 1 280px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+details textarea{margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:9;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center}
+.toast button{all:unset;cursor:pointer;color:var(--acc);font-weight:800;text-decoration:underline;padding:6px}
+.drop{animation:drop .75s cubic-bezier(.3,1.35,.5,1)}
+@keyframes drop{from{transform:translateY(-230px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.drop{animation:none}}
+@media(max-width:760px){.g2,.row{grid-template-columns:1fr}}
+@media(max-width:600px){.hero{grid-template-columns:1fr;grid-template-areas:"t" "j" "s"}.jar{max-width:210px;margin-top:8px}
+ .add{grid-template-columns:minmax(0,1fr) 120px}.add .btn{grid-column:1/-1}.ens{grid-template-columns:1fr}.en{min-height:0}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div class="txt"><h1>Банка целей</h1>
+   <p class="lead">Сначала сто записок о том, чего хочется. Потом десять главных. Потом маленькие шаги — по одному в день. Без спешки и без «надо».</p></div>
+  <div id="jar" class="jar"></div>
+  <div class="meta"><div id="stats" class="stats"></div><p id="mile" class="mile"></p></div>
+ </div>
+ <nav class="wrap" aria-label="Шаги">
+  <a href="#mechty"><b>1</b>Мечты</a><a href="#glavnoe"><b>2</b>Главное</a><a href="#shagi"><b>3</b>Шаги</a><a href="#segodnya"><b>4</b>Сегодня</a>
+ </nav>
+</header>
+
+<main class="band"><div class="wrap">
+ <section id="mechty">
+  <h2>Шаг 1. Наполни банку</h2>
+  <p class="sub">Пиши всё подряд, большое и крошечное: «выспаться в субботу» считается так же, как «увидеть океан». Сто — это ориентир, а не экзамен: можно по 5–10 записок в день.</p>
+  <form id="gform" class="gform"><input id="gin" placeholder="Хочу…" autocomplete="off" aria-label="Новая цель"><button class="btn">В банку</button></form>
+  <div id="sph" class="chips" role="group" aria-label="Сфера жизни"></div>
+  <div class="ideabox"><small>Не идёт? Вот вопрос-подсказка:</small><p id="idea"></p><button type="button" class="btn ghost sm" id="nextidea">Другой вопрос</button></div>
+  <div id="list"></div>
+  <a class="btn next" href="#glavnoe">Дальше: выбрать главное →</a>
+ </section>
+
+ <section id="glavnoe" hidden>
+  <h2>Шаг 2. Выбери 10 главных</h2>
+  <p class="sub">Отмечай то, от чего внутри становится теплее, а не то, что «правильно». Трудно выбрать — сыграй в дуэль справа: из двух записок выбираешь одну, и банка сама покажет фаворитов.</p>
+  <div class="g2">
+   <div><p class="cnt" id="cnt"></p><div id="pick" class="slips"></div></div>
+   <aside class="duelbox"><h3>Дуэль</h3><div id="duel"></div></aside>
+  </div>
+  <a class="btn next" href="#shagi">Дальше: разложить на шаги →</a>
+ </section>
+
+ <section id="shagi" hidden>
+  <h2>Шаг 3. Разложи на шаги</h2>
+  <p class="sub">Для каждой главной цели: зачем она тебе, примерный срок и маленькие шаги. Первый шаг — такой, чтобы его можно было сделать за 5 минут даже в плохой день.</p>
+  <div id="cards" class="cards"></div>
+  <a class="btn next" href="#segodnya">Дальше: шаг на сегодня →</a>
+ </section>
+
+ <section id="segodnya" hidden>
+  <h2>Шаг 4. Один шаг сегодня</h2>
+  <p class="sub">Честно отметь, сколько сегодня сил, — и банка подберёт шаг по размеру. Сделала — он попадёт в копилку побед. Не получилось — это нормально, завтра будет другой день.</p>
+  <h3>Сколько сегодня сил?</h3>
+  <div id="en" class="ens"></div>
+  <div id="sug"></div>
+  <div class="winsbox">
+   <div><h3>Копилка побед</h3><p id="wstat" class="sub"></p>
+    <form id="winf" class="gform"><input placeholder="Что получилось сегодня? Даже мелочь" aria-label="Победа дня" autocomplete="off"><button class="btn">В копилку</button></form>
+    <div id="wins" class="wins"></div></div>
+  </div>
+ </section>
+</div></main>
+
+<footer class="band foot"><div class="wrap">
+ <p id="store"></p>
+ <div class="bk"><button type="button" class="btn ghost" id="copy">Скопировать копию данных</button>
+  <details id="bkd"><summary>Восстановить из копии</summary><textarea id="bk" rows="4" placeholder="Вставь сюда скопированную копию"></textarea><button type="button" class="btn" id="restore">Восстановить</button></details></div>
+</div></footer>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const SPH=[['zd','Здоровье и тело','#ff9b8a'],['lu','Люди и отношения','#ffaed0'],['dom','Дом и быт','#ffc977'],['rab','Работа и деньги','#93d9c4'],['uch','Учёба и навыки','#9cc1ff'],['put','Путешествия','#7fd6f0'],['tvo','Творчество','#cdb0ff'],['rad','Маленькие радости','#ffe873'],['dr','Другое','#ddd3ca']];
+const IDEAS=['Что ты любила делать лет в десять?','Куда хочется съездить хотя бы на один день?','Чему хочется научиться просто для себя, без пользы?','С кем хочется видеться чаще?','Что бы ты сделала, если бы точно не было стыдно?','Какую вещь давно хочешь купить себе?','Какое блюдо хочется научиться готовить?','Что хочется поменять дома, чтобы было уютнее?','Какую книгу, фильм или сериал давно откладываешь?','Какое место в своём городе ты ни разу не видела?','Что хочется сделать для тела — не ради веса, а ради удовольствия?','Какой концерт или событие хочется увидеть вживую?','Что хочется уметь через год?','Кому хочется сказать спасибо?','Какую привычку хочется завести?','От чего хочется избавиться: вещей, дел, обязательств?','Какое приключение звучит страшновато, но заманчиво?','Сколько хочется зарабатывать — и на что тратить?','Какой спорт или танец интересно попробовать?','Какой подарок хочется сделать себе?','Что хочется сделать вместе с подругой?','Где хочется встретить рассвет или закат?','Что хочется создать своими руками?','Какое животное хочется погладить или завести?','Какой язык было бы здорово начать учить?','Какой маленький ритуал сделал бы утро приятнее?','О чём ты мечтала, но решила, что «уже поздно»?','Что из «когда-нибудь» можно сделать в эти выходные?','Какую еду хочется попробовать впервые?','Как выглядит твой идеальный выходной?'];
+const PRAISE=['Засчитано! Это правда считается.','Шаг сделан. Ты двигаешься.','Маленькие шаги — тоже шаги.','Есть! Ещё одна победа в копилке.','Можно собой погордиться. Серьёзно.'];
+const SZ={1:'5 минут',2:'~30 минут',3:'побольше'};
+const VIEWS=['mechty','glavnoe','shagi','segodnya'];
+const JAR='M60 50h120v22q0 8 10 14q24 14 24 44v150q0 20-20 20h-148q-20 0-20-20v-150q0-30 24-44q10-6 10-14z';
+const KEY='banka-celey-v1';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const rnd=i=>{const x=Math.sin(i*12.9898+1)*43758.5453;return x-Math.floor(x)};
+const $=s=>document.querySelector(s);
+const sp=s=>SPH.find(x=>x[0]===s)||SPH[8];
+const col=s=>sp(s)[2];
+const blank=()=>({goals:[],wins:[],energy:0,upd:0});
+const find=id=>S.goals.find(g=>g.id===id);
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.goals))return Object.assign(blank(),d)}}catch(e){}return blank()}
+let S=load(),view='mechty',sph='dr',ideaI=Math.floor(Math.random()*IDEAS.length),editId=null,dropId=null,duel=null,sugSkip=0,undo=null,toastT=0;
+const TG=window.Telegram&&window.Telegram.WebApp;
+const CS=TG&&TG.initData&&TG.isVersionAtLeast&&TG.isVersionAtLeast('6.9')?TG.CloudStorage:null;
+let cloud=CS?'cloud':'local',saving=false,again=false,saveT=0,oldN=0;
+const csGet=keys=>new Promise((ok,no)=>CS.getItems(keys,(e,v)=>e?no(e):ok(v||{})));
+const csSet=(k,v)=>new Promise((ok,no)=>CS.setItem(k,v,(e,r)=>e?no(e):ok(r)));
+const csDel=keys=>new Promise(ok=>CS.removeItems(keys,()=>ok()));
+
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,1000)}
+async function push(){if(!CS)return;if(saving){again=true;return}saving=true;
+ try{const s=JSON.stringify(S),parts=[];for(let i=0;i<s.length;i+=3000)parts.push(s.slice(i,i+3000));
+  for(let i=0;i<parts.length;i++)await csSet('c'+i,parts[i]);
+  await csSet('meta',JSON.stringify({n:parts.length,upd:S.upd}));
+  if(oldN>parts.length){const ex=[];for(let i=parts.length;i<oldN;i++)ex.push('c'+i);await csDel(ex)}
+  oldN=parts.length;cloud='cloud'}catch(e){cloud='retry'}
+ saving=false;status();if(again){again=false;push()}}
+function theme(){const dark=TG.colorScheme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';
+ try{if(TG.isVersionAtLeast('6.1')){TG.setHeaderColor(dark?'#43262a':'#ffd3c2');TG.setBackgroundColor(dark?'#1b1418':'#ffffff')}}catch(e){}}
+async function initTG(){if(!TG){status();return}
+ try{TG.ready();TG.expand()}catch(e){}
+ try{theme();TG.onEvent('themeChanged',theme)}catch(e){}
+ if(!CS){status();return}
+ try{const m=await csGet(['meta']);const meta=m.meta?JSON.parse(m.meta):null;
+  if(meta&&meta.n){oldN=meta.n;const keys=[];for(let i=0;i<meta.n;i++)keys.push('c'+i);
+   const v=await csGet(keys);const d=JSON.parse(keys.map(k=>v[k]||'').join(''));
+   if(d&&Array.isArray(d.goals)&&(d.upd||0)>(S.upd||0)){S=Object.assign(blank(),d);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+   else if((S.upd||0)>(d.upd||0))push()}
+  else if(S.goals.length||S.wins.length)push();
+ }catch(e){cloud='retry'}
+ status()}
+function status(){$('#store').textContent=cloud==='cloud'?'Всё сохраняется в твоём Telegram — записки будут и на телефоне, и на компьютере.':cloud==='retry'?'Не получилось сохранить в Telegram — попробую снова при следующем изменении. На этом устройстве всё сохранено.':'Открыто не через Telegram, поэтому всё сохраняется в этом браузере. Время от времени делай копию данных — кнопка ниже.'}
+
+function stats(){const st=S.goals.filter(g=>g.star);let all=0,done=0;for(const g of st)for(const s of g.steps||[]){all++;if(s.done)done++}return{n:S.goals.length,st:st.length,all,done,w:S.wins.length}}
+function mile(n){if(!n)return'Банка пока пустая. Первая записка — самая важная.';if(n<10)return'Начало есть! До десятка совсем немного.';if(n<25)return'Уже есть из чего выбирать. Дальше — в своём темпе.';if(n<50)return'Четверть пути позади.';if(n<75)return'Половина банки! Это правда много.';if(n<100)return'Финишная прямая — осталось '+(100-n)+'.';return'Сто! Банка полная. Ты это сделала.'}
+function pl(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c}
+function jarSVG(){
+ const sl=S.goals.slice(0,100).map((x,i)=>{const r=Math.floor(i/8),c=i%8,X=46+c*19.5+(rnd(i*3)-.5)*6,Y=270-r*13.5+(rnd(i*3+1)-.5)*4,a=((rnd(i*3+2)-.5)*50).toFixed(1);
+  return `<g class="${x.id===dropId?'drop':''}"><rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="17" height="9" rx="2" fill="${x.star?'#f2a900':col(x.s)}" stroke="rgba(45,31,43,.3)" stroke-width=".7" transform="rotate(${a} ${(X+8.5).toFixed(1)} ${(Y+4.5).toFixed(1)})"/></g>`}).join('');
+ const more=S.goals.length>100?`<text x="120" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">+${S.goals.length-100}</text>`:'';
+ return `<svg viewBox="0 0 240 320" role="img" aria-label="Банка: ${S.goals.length} записок из 100"><ellipse cx="120" cy="307" rx="98" ry="9" fill="currentColor" opacity=".13"/><path d="${JAR}" fill="var(--glass)"/>${sl}<path d="${JAR}" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="3"/><path d="M38 142v118" stroke="#fff" stroke-opacity=".75" stroke-width="6" stroke-linecap="round"/><path d="M196 150v40" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/><rect x="50" y="33" width="140" height="19" rx="6" fill="var(--acc2)"/><rect x="56" y="36" width="128" height="5" rx="2.5" fill="#fff" opacity=".3"/>${more}</svg>`}
+function renderHead(){const t=stats();$('#jar').innerHTML=jarSVG();dropId=null;
+ $('#stats').innerHTML=[[t.n,'из 100','записок в банке'],[t.st,'из 10','главных целей'],[t.done,t.all?'из '+t.all:'','шагов сделано'],[t.w,'','побед в копилке']].map(([a,b,c])=>`<div><strong>${a}</strong> <span>${b}</span><small>${c}</small></div>`).join('');
+ $('#mile').textContent=mile(t.n)}
+
+function slipEl(g){const r=((rnd(g.t.length*7+g.id.length)-.5)*3).toFixed(1);
+ if(editId===g.id)return `<span class="slip" style="--c:${col(g.s)}"><input class="ed" data-ed="${g.id}" value="${esc(g.t)}" aria-label="Изменить цель"></span>`;
+ return `<span class="slip" style="--c:${col(g.s)};--r:${r}deg"><button type="button" class="st" data-edit="${g.id}" title="Нажми, чтобы изменить">${esc(g.t)}</button><button type="button" class="x" data-del="${g.id}" aria-label="Удалить">×</button></span>`}
+function rMechty(){
+ $('#sph').innerHTML=SPH.map(([k,n,c])=>`<button type="button" class="chip" data-sph="${k}" aria-pressed="${k===sph}" style="--c:${c}"><i></i>${n}</button>`).join('');
+ $('#idea').textContent=IDEAS[ideaI];
+ const L=$('#list');
+ if(!S.goals.length){L.innerHTML='<p class="empty">Здесь появятся твои записки. Например: «выспаться в субботу», «съездить на море», «научиться печь хлеб», «позвонить бабушке».</p>';return}
+ L.innerHTML=SPH.map(([k,n])=>{const gs=S.goals.filter(g=>(g.s||'dr')===k);return gs.length?`<h3>${n} <span>${gs.length}</span></h3><div class="slips">${gs.map(slipEl).join('')}</div>`:''}).join('')}
+function rGlavnoe(){const n=S.goals.filter(g=>g.star).length;
+ $('#cnt').textContent=S.goals.length?`Выбрано ${n} из 10`:'';
+ const ord=[...S.goals].sort((a,b)=>(b.star?1:0)-(a.star?1:0));
+ $('#pick').innerHTML=S.goals.length?ord.map(g=>`<button type="button" class="slip pk" style="--c:${g.star?'#f2a900':col(g.s)}" data-star="${g.id}" aria-pressed="${!!g.star}"><span class="sr">${g.star?'★':'☆'}</span>${esc(g.t)}</button>`).join(''):'<p class="empty">Сначала наполни банку на шаге «Мечты» — хотя бы 10–15 записок.</p>';
+ rDuel()}
+function newDuel(){const g=S.goals;const i=Math.floor(Math.random()*g.length);let j=i;while(j===i)j=Math.floor(Math.random()*g.length);return[g[i].id,g[j].id]}
+function rDuel(){const D=$('#duel');
+ if(S.goals.length<4){D.innerHTML='<p class="empty">Дуэль откроется, когда в банке будет хотя бы 4 записки.</p>';return}
+ if(!duel||!find(duel[0])||!find(duel[1]))duel=newDuel();
+ const a=find(duel[0]),b=find(duel[1]);
+ const top=S.goals.filter(g=>g.pts).sort((x,y)=>y.pts-x.pts).slice(0,10);
+ D.innerHTML=`<p class="q">Что тебе сейчас важнее?</p><div class="vs"><button type="button" class="slip big" style="--c:${col(a.s)}" data-win="0">${esc(a.t)}</button><span>или</span><button type="button" class="slip big" style="--c:${col(b.s)}" data-win="1">${esc(b.t)}</button></div><button type="button" class="btn ghost sm" data-win="-1">Не могу выбрать — дальше</button>`+
+ (top.length?`<div class="top"><h3>Фавориты дуэлей</h3><ol>${top.map(g=>`<li>${esc(g.t)} <span>${g.pts} ${pl(g.pts,'очко','очка','очков')}</span></li>`).join('')}</ol><div class="acts"><button type="button" class="btn sm" id="usetop">Сделать их главными</button><button type="button" class="btn ghost sm" id="resetpts">Обнулить очки</button></div></div>`:'')}
+function dlText(dl){if(!dl)return'без срока — тоже можно';const n=Math.round((new Date(dl+'T00:00')-new Date(today()+'T00:00'))/864e5);
+ if(n>1)return'через '+n+' '+pl(n,'день','дня','дней');if(n===1)return'завтра';if(n===0)return'сегодня';return'срок прошёл — можно спокойно перенести'}
+function rShagi(){const st=S.goals.filter(g=>g.star),B=$('#cards');
+ if(!st.length){B.innerHTML='<p class="empty">Пока нет главных целей. Отметь звёздочкой до 10 записок на шаге «Главное» — и они появятся здесь.</p>';return}
+ B.innerHTML=st.map(g=>{const s=g.steps||[],d=s.filter(x=>x.done).length,p=s.length?Math.round(d/s.length*100):0;
+ return `<article class="gcard"><div class="gh"><span class="slip big" style="--c:${col(g.s)}">${esc(g.t)}</span><span class="pct">${d} из ${s.length}</span></div><div class="bar" aria-hidden="true"><i style="width:${p}%"></i></div>
+ <div class="row"><label>Зачем мне это<textarea rows="2" data-why="${g.id}" placeholder="Что изменится, когда получится?">${esc(g.why)}</textarea></label><label>Срок<input type="date" data-dl="${g.id}" value="${esc(g.dl)}"><small>${dlText(g.dl)}</small></label></div>
+ <ul class="steps">${s.length?s.map(x=>`<li class="${x.done?'done':''}"><label class="ck"><input type="checkbox" data-step="${g.id}|${x.id}" ${x.done?'checked':''}><span>${esc(x.t)}</span></label><em class="sz s${x.sz}">${SZ[x.sz]}</em><button type="button" class="x" data-dstep="${g.id}|${x.id}" aria-label="Удалить шаг">×</button></li>`).join(''):'<li class="hint">Придумай первый шаг на 5 минут: найти, спросить, записаться, открыть, написать.</li>'}</ul>
+ <form class="add" data-add="${g.id}"><input name="t" placeholder="Следующий маленький шаг…" aria-label="Новый шаг" autocomplete="off"><select name="sz" aria-label="Размер шага"><option value="1">5 минут</option><option value="2">~30 минут</option><option value="3">побольше</option></select><button class="btn">Добавить</button></form></article>`}).join('')}
+function cands(){const out=[];for(const g of S.goals.filter(g=>g.star))for(const s of g.steps||[])if(!s.done)out.push([g,s]);
+ let c=out.filter(x=>x[1].sz<=S.energy);if(!c.length&&out.length){const m=Math.min(...out.map(x=>x[1].sz));c=out.filter(x=>x[1].sz===m)}
+ const k=x=>x[0].dl||'9999';return c.sort((a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:a[1].sz-b[1].sz)}
+function fmtD(d){if(d===today())return'Сегодня';const x=new Date(d+'T00:00');if(Math.round((new Date(today()+'T00:00')-x)/864e5)===1)return'Вчера';return x.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
+function rSegodnya(){
+ $('#en').innerHTML=[[1,'Совсем мало','только что-то крошечное'],[2,'Средне','на полчаса хватит'],[3,'Есть силы','можно и побольше']].map(([v,a,b])=>`<button type="button" class="en" data-en="${v}" aria-pressed="${S.energy===v}"><strong>${a}</strong><small>${b}</small></button>`).join('');
+ const box=$('#sug');
+ if(!S.energy)box.innerHTML='<p class="empty">Выбери, сколько сегодня сил, — и тут появится шаг по размеру.</p>';
+ else{const c=cands();
+  if(!c.length)box.innerHTML='<p class="empty">Несделанных шагов пока нет. Добавь их на шаге «Шаги» — или просто запиши ниже, что хорошего получилось сегодня.</p>';
+  else{const [g,s]=c[sugSkip%c.length];box.innerHTML=`<div class="sugc"><small>${esc(g.t)}</small><p>${esc(s.t)}</p><em class="sz s${s.sz}">${SZ[s.sz]}</em><div class="acts"><button type="button" class="btn" data-doit="${g.id}|${s.id}">Сделала!</button>${c.length>1?'<button type="button" class="btn ghost" id="other">Другой шаг</button>':''}</div></div>`}}
+ const t0=new Date(today()+'T00:00'),wk=S.wins.filter(x=>(t0-new Date(x.d+'T00:00'))/864e5<7).length;
+ $('#wstat').textContent=S.wins.length?`За последние 7 дней: ${wk} ${pl(wk,'победа','победы','побед')}. Всего: ${S.wins.length}.`:'';
+ const w=[...S.wins].reverse().slice(0,80),by={};for(const x of w)(by[x.d]=by[x.d]||[]).push(x);
+ $('#wins').innerHTML=w.length?Object.keys(by).map(d=>`<h3>${fmtD(d)}</h3><ul>${by[d].map(x=>`<li>${esc(x.t)}${x.g?` <span>· ${esc(x.g)}</span>`:''}</li>`).join('')}</ul>`).join(''):'<p class="empty">Здесь будет копилка побед. Считается всё: встала, поела, вышла на улицу, ответила на сообщение.</p>'}
+
+function render(){renderHead();
+ for(const v of VIEWS){document.getElementById(v).hidden=v!==view;const a=document.querySelector('nav a[href="#'+v+'"]');if(v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ ({mechty:rMechty,glavnoe:rGlavnoe,shagi:rShagi,segodnya:rSegodnya})[view]();status()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'mechty';render()}
+function toast(msg,u){const T=$('#toast');T.innerHTML='<span>'+esc(msg)+'</span>'+(u?'<button type="button" id="undo">Вернуть</button>':'');T.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{T.hidden=true},u?6000:3500)}
+function setDone(gi,si,v){const g=find(gi),s=g&&(g.steps||[]).find(x=>x.id===si);if(!s)return;s.done=v;
+ if(v){s.doneAt=today();S.wins.push({t:s.t,g:g.t,d:today(),sid:s.id});toast(PRAISE[Math.floor(Math.random()*PRAISE.length)])}
+ else{const i=S.wins.map(w=>w.sid).lastIndexOf(s.id);if(i>=0)S.wins.splice(i,1)}
+ sugSkip=0;save();render()}
+function commitEdit(i){if(editId===null)return;const g=find(i.dataset.ed);editId=null;const v=i.value.trim();if(g&&v&&v!==g.t){g.t=v;save()}render()}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.sph){sph=d.sph;rMechty();$('#gin').focus();return}
+ if(t.id==='nextidea'){ideaI=(ideaI+1)%IDEAS.length;$('#idea').textContent=IDEAS[ideaI];return}
+ if(d.edit){editId=d.edit;rMechty();const i=$('.ed');if(i){i.focus();i.select()}return}
+ if(d.del){const i=S.goals.findIndex(g=>g.id===d.del);if(i<0)return;const g=S.goals.splice(i,1)[0];undo=()=>S.goals.splice(i,0,g);save();render();toast('Записка удалена.',true);return}
+ if(d.star){const g=find(d.star);if(!g)return;if(!g.star&&S.goals.filter(x=>x.star).length>=10){toast('Уже 10 главных. Сними звёздочку с одной, чтобы выбрать эту.');return}g.star=!g.star;g.steps=g.steps||[];save();render();return}
+ if(d.win!==undefined){const k=+d.win;if(k>=0&&duel){const g=find(duel[k]);if(g){g.pts=(g.pts||0)+1;save()}}duel=newDuel();render();return}
+ if(t.id==='usetop'){const prev=S.goals.map(g=>[g,g.star]);const top=S.goals.filter(g=>g.pts).sort((x,y)=>y.pts-x.pts).slice(0,10).map(g=>g.id);S.goals.forEach(g=>{g.star=top.includes(g.id);g.steps=g.steps||[]});undo=()=>prev.forEach(([g,s])=>g.star=s);save();render();toast('Готово: фавориты дуэлей стали главными.',true);return}
+ if(t.id==='resetpts'){const prev=S.goals.map(g=>[g,g.pts]);S.goals.forEach(g=>g.pts=0);undo=()=>prev.forEach(([g,p])=>g.pts=p);save();render();toast('Очки обнулены.',true);return}
+ if(d.dstep){const [gi,si]=d.dstep.split('|'),g=find(gi);if(!g)return;const i=g.steps.findIndex(s=>s.id===si);if(i<0)return;const s=g.steps.splice(i,1)[0];undo=()=>g.steps.splice(i,0,s);save();render();toast('Шаг удалён.',true);return}
+ if(d.en){S.energy=+d.en;sugSkip=0;save();render();return}
+ if(t.id==='other'){sugSkip++;rSegodnya();return}
+ if(d.doit){const [gi,si]=d.doit.split('|');setDone(gi,si,true);return}
+ if(t.id==='undo'){if(undo){undo();undo=null;save();render()}$('#toast').hidden=true;return}
+ if(t.id==='copy'){const txt=JSON.stringify(S);const fall=()=>{$('#bk').value=txt;$('#bkd').open=true;toast('Скопируй текст из поля ниже и сохрани его в заметки.')};
+  try{navigator.clipboard.writeText(txt).then(()=>toast('Копия скопирована. Сохрани её в заметки или отправь себе.'),fall)}catch(err){fall()}return}
+ if(t.id==='restore'){try{const n=JSON.parse($('#bk').value);if(!n||!Array.isArray(n.goals))throw 0;const prev=S;S=Object.assign(blank(),n);undo=()=>{S=prev};$('#bk').value='';save();render();toast('Данные восстановлены.',true)}catch(err){toast('Не получилось прочитать копию. Проверь, что вставлен весь текст.')}return}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.step){const [gi,si]=d.step.split('|');setDone(gi,si,t.checked);return}
+ if(d.dl){const g=find(d.dl);if(g){g.dl=t.value;save();render()}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.why){const g=find(t.dataset.why);if(g){g.why=t.value;save()}}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.classList&&t.classList.contains('ed')){if(e.key==='Enter'){e.preventDefault();commitEdit(t)}else if(e.key==='Escape'){editId=null;rMechty()}}});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.classList&&t.classList.contains('ed'))commitEdit(t)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='gform'){const i=$('#gin'),v=i.value.trim();if(!v)return;const g={id:uid(),t:v,s:sph,star:false,steps:[],why:'',dl:'',pts:0};S.goals.push(g);dropId=g.id;i.value='';save();render();i.focus();const n=S.goals.length;if([1,10,25,50,75,100].includes(n))toast(mile(n));return}
+ if(f.dataset.add){const g=find(f.dataset.add),v=f.elements.t.value.trim();if(!g||!v)return;const sz=+f.elements.sz.value;(g.steps=g.steps||[]).push({id:uid(),t:v,sz,done:false});save();render();const nf=document.querySelector('form[data-add="'+g.id+'"] input');if(nf)nf.focus();return}
+ if(f.id==='winf'){const i=f.querySelector('input'),v=i.value.trim();if(!v)return;S.wins.push({t:v,g:'',d:today()});i.value='';save();render();toast(PRAISE[Math.floor(Math.random()*PRAISE.length)])}});
+addEventListener('hashchange',route);
+route();
+initTG();
+}
+</script>
+</body>
+</html>
